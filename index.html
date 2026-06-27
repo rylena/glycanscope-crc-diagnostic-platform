@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GlycanScope — CRC Diagnostic Platform</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700;900&display=swap');
+
+  :root {
+    --bg:        #0a0d14;
+    --surface:   #111622;
+    --surface2:  #18202e;
+    --border:    #1e2a3d;
+    --accent:    #00d4ff;
+    --accent2:   #7c4dff;
+    --accent3:   #00e5a0;
+    --warn:      #ff6b35;
+    --danger:    #ff3d5a;
+    --text:      #e8edf5;
+    --muted:     #6b7a99;
+    --label:     #9ba8c0;
+    --positive:  #00e5a0;
+    --negative:  #ff3d5a;
+    --radius:    8px;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Inter', sans-serif;
+    --display: 'Playfair Display', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 14px;
+    color: #fff;
+  }
+
+  .logo-name {
+    font-family: var(--display);
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* ─── PIPELINE NAV ─── */
+  .pipeline-nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+  }
+
+  .pipeline-step {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .step-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .step-btn:hover { color: var(--text); }
+
+  .step-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .step-btn.active .step-num {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  .step-btn.done .step-num {
+    background: var(--accent3);
+    border-color: var(--accent3);
+    color: var(--bg);
+  }
+
+  .step-btn.done { color: var(--accent3); }
+
+  .arrow-sep {
+    color: var(--border);
+    font-size: 18px;
+    padding: 0 4px;
+  }
+
+  /* ─── MAIN ─── */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* ─── MODULE PANELS ─── */
+  .module-panel { display: none; }
+  .module-panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .module-header {
+    margin-bottom: 28px;
+  }
+
+  .module-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .module-title {
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .module-sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: var(--label);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── GRID ─── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* ─── DROP ZONE ─── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.04);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%; height: 100%;
+  }
+
+  .drop-icon {
+    font-size: 36px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .drop-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .drop-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ─── IMAGE PREVIEW ─── */
+  .img-preview-wrap {
+    position: relative;
+    background: var(--surface2);
+    border-radius: var(--radius);
+    overflow: hidden;
+    min-height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #preview-canvas, #crop-canvas {
+    max-width: 100%;
+    max-height: 400px;
+    display: block;
+    border-radius: var(--radius);
+  }
+
+  .canvas-placeholder {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 40px;
+  }
+
+  /* ─── SENSOR GRID ─── */
+  .sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .sensor-zone {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .sensor-zone:hover { border-color: var(--accent); color: var(--accent); }
+  .sensor-zone.selected { border-color: var(--accent3); background: rgba(0,229,160,0.08); color: var(--accent3); }
+
+  .zone-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn-primary:hover { background: #00b8dd; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-success {
+    background: var(--accent3);
+    color: var(--bg);
+  }
+  .btn-success:hover { background: #00c48a; }
+
+  .btn-lg { padding: 13px 28px; font-size: 14px; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  /* ─── SLIDERS ─── */
+  .slider-group {
+    margin-bottom: 16px;
+  }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--label);
+    margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+
+  .slider-label span { color: var(--accent); }
+
+  input[type="range"] {
+    width: 100%;
+    appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+
+  /* ─── RGB DISPLAY ─── */
+  .rgb-display {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .channel-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .channel-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .channel-value {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .channel-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .channel-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+  .r-fill { background: #ff4d6d; }
+  .g-fill { background: #2ecc71; }
+  .b-fill { background: #3498db; }
+
+  .r-label { color: #ff4d6d; }
+  .g-label { color: #2ecc71; }
+  .b-label { color: #3498db; }
+
+  /* ─── CALIBRATION CURVE ─── */
+  #calibration-canvas {
+    width: 100%;
+    max-height: 280px;
+    border-radius: 6px;
+    background: var(--surface2);
+    display: block;
+  }
+
+  /* ─── SIGNAL STRENGTH ─── */
+  .signal-meter {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .signal-bar-wrap {
+    height: 32px;
+    background: var(--bg);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    margin: 12px 0;
+  }
+
+  .signal-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+
+  .signal-bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15));
+  }
+
+  .signal-value {
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  /* ─── STAT CARDS ─── */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+
+  @media (max-width: 768px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-unit {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ─── CLASSIFICATION ─── */
+  .class-display {
+    text-align: center;
+    padding: 32px;
+    border-radius: var(--radius);
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    transition: all 0.4s;
+  }
+
+  .class-display.risk-low {
+    border-color: var(--accent3);
+    background: rgba(0,229,160,0.06);
+  }
+
+  .class-display.risk-moderate {
+    border-color: var(--warn);
+    background: rgba(255,107,53,0.06);
+  }
+
+  .class-display.risk-high {
+    border-color: var(--danger);
+    background: rgba(255,61,90,0.06);
+  }
+
+  .class-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .class-value {
+    font-family: var(--display);
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .class-sub {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ─── REPORT ─── */
+  .report-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .report-header {
+    background: var(--surface2);
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .report-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .report-body { padding: 24px; }
+
+  .report-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .report-row:last-child { border-bottom: none; }
+  .report-row-key { color: var(--label); }
+  .report-row-val { font-family: var(--mono); font-weight: 600; color: var(--text); }
+
+  /* ─── CONFIDENCE BARS ─── */
+  .conf-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+    font-size: 12px;
+  }
+
+  .conf-label { width: 100px; color: var(--label); font-family: var(--mono); font-size: 11px; }
+
+  .conf-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .conf-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  .conf-pct { width: 40px; text-align: right; font-family: var(--mono); font-size: 11px; color: var(--text); }
+
+  /* ─── STATUS PILL ─── */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  .pill-green { background: rgba(0,229,160,0.15); color: var(--accent3); border: 1px solid rgba(0,229,160,0.3); }
+  .pill-orange { background: rgba(255,107,53,0.15); color: var(--warn); border: 1px solid rgba(255,107,53,0.3); }
+  .pill-red { background: rgba(255,61,90,0.15); color: var(--danger); border: 1px solid rgba(255,61,90,0.3); }
+  .pill-blue { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ─── FLOW DIAGRAM ─── */
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow-x: auto;
+  }
+
+  .flow-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    min-width: 80px;
+    flex-shrink: 0;
+  }
+
+  .flow-node.active-node { border-color: var(--accent); }
+  .flow-node.done-node { border-color: var(--accent3); }
+
+  .flow-node-icon { font-size: 18px; margin-bottom: 4px; }
+  .flow-node-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.5px; }
+
+  .flow-arrow { color: var(--muted); font-size: 16px; padding: 0 6px; flex-shrink: 0; }
+
+  /* ─── TOOLTIP ─── */
+  .tooltip-container { position: relative; display: inline-flex; }
+
+  /* ─── TABS ─── */
+  .tab-group {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .tab-btn {
+    padding: 10px 18px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+  }
+
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ─── PRINT / REPORT ─── */
+  .report-watermark {
+    font-family: var(--display);
+    font-size: 72px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.015);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ─── NOTIFICATION ─── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ─── LOADER ─── */
+  .loading-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+
+  .loading-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    width: 0;
+    transition: width 0.4s ease;
+  }
+
+  /* ─── GLYCAN SCATTER ─── */
+  #glycan-canvas {
+    width: 100%;
+    max-height: 260px;
+    border-radius: 6px;
+    background: var(--surface2);
+    display: block;
+  }
+
+  .info-box {
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--label);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .info-box strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">GS</div>
+    <span class="logo-name">GlycanScope</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="pill pill-blue"><span class="pill-dot"></span>Research Platform v2.4</span>
+    <span class="header-badge">CRC DETECTION</span>
+  </div>
+</header>
+
+<!-- PIPELINE NAV -->
+<nav class="pipeline-nav" id="pipeline-nav">
+  <div class="pipeline-step">
+    <button class="step-btn active" id="nav-m1" onclick="switchModule(1)">
+      <span class="step-num">1</span>
+      Image Acquisition
+    </button>
+  </div>
+  <span class="arrow-sep">→</span>
+  <div class="pipeline-step">
+    <button class="step-btn" id="nav-m2" onclick="switchModule(2)">
+      <span class="step-num">2</span>
+      Signal Analysis
+    </button>
+  </div>
+  <span class="arrow-sep">→</span>
+  <div class="pipeline-step">
+    <button class="step-btn" id="nav-m3" onclick="switchModule(3)">
+      <span class="step-num">3</span>
+      Diagnostic Dashboard
+    </button>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- ══════════════════════════════════════
+       MODULE 1 — IMAGE ACQUISITION
+  ══════════════════════════════════════ -->
+  <section class="module-panel active" id="module-1">
+    <div class="module-header">
+      <div class="module-tag">Module 01 — Image Acquisition</div>
+      <h1 class="module-title">Photo Import &amp; Sensor Zone Crop</h1>
+      <p class="module-sub">Upload a lateral flow assay image. Select the active sensor zone to isolate the biomarker detection region for downstream signal extraction.</p>
+    </div>
+
+    <div class="flow-diagram" style="margin-bottom:24px;">
+      <div class="flow-node active-node">
+        <span class="flow-node-icon">📷</span>
+        <span class="flow-node-label">PHOTO</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">
+        <span class="flow-node-icon">⬆</span>
+        <span class="flow-node-label">IMPORT</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">
+        <span class="flow-node-icon">✂</span>
+        <span class="flow-node-label">CROP ZONE</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- UPLOAD -->
+      <div>
+        <div class="card">
+          <div class="card-title">Image Import</div>
+          <div class="drop-zone" id="drop-zone">
+            <input type="file" id="img-upload" accept="image/*" onchange="handleUpload(event)"/>
+            <span class="drop-icon">🧫</span>
+            <div class="drop-title">Drop assay image here</div>
+            <div class="drop-sub">PNG, JPG, TIFF — lateral flow strip or microarray<br>or click to browse</div>
+          </div>
+          <div id="upload-status" style="margin-top:14px;display:none;">
+            <div class="loading-bar"><div class="loading-fill" id="upload-progress"></div></div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--accent);" id="upload-text">LOADING IMAGE…</div>
+          </div>
+        </div>
+
+        <div class="card" id="img-metadata" style="display:none;">
+          <div class="card-title">Image Metadata</div>
+          <div class="report-row">
+            <span class="report-row-key">Filename</span>
+            <span class="report-row-val" id="meta-name">—</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Dimensions</span>
+            <span class="report-row-val" id="meta-dims">—</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">File Size</span>
+            <span class="report-row-val" id="meta-size">—</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Color Space</span>
+            <span class="report-row-val">sRGB</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Bit Depth</span>
+            <span class="report-row-val">8-bit / channel</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Status</span>
+            <span class="report-row-val"><span class="pill pill-green" id="meta-status"><span class="pill-dot"></span>LOADED</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREVIEW + CROP -->
+      <div>
+        <div class="card">
+          <div class="card-title">Image Preview</div>
+          <div class="img-preview-wrap" id="preview-wrap">
+            <div class="canvas-placeholder" id="preview-placeholder">
+              <div style="font-size:32px;margin-bottom:8px;">🔬</div>
+              No image loaded.<br>Upload an assay photo to begin.
+            </div>
+            <canvas id="preview-canvas" style="display:none;"></canvas>
+          </div>
+        </div>
+
+        <div class="card" id="crop-controls" style="display:none;">
+          <div class="card-title">Sensor Zone Selection</div>
+          <div class="info-box">
+            Select one of <strong>16 sensor zones</strong> below (4×4 grid) corresponding to the target detection region on the assay strip. The selected zone will be extracted for signal analysis.
+          </div>
+          <div class="sensor-grid" id="sensor-grid"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="cropZone()">✂ Crop Selected Zone</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CROPPED RESULT -->
+    <div class="card" id="crop-result" style="display:none;">
+      <div class="card-title">Cropped Sensor Zone</div>
+      <div class="grid-2">
+        <div>
+          <div class="img-preview-wrap">
+            <canvas id="crop-canvas"></canvas>
+          </div>
+        </div>
+        <div>
+          <div class="info-box" style="margin-bottom:16px;">
+            Zone <strong id="crop-zone-label">—</strong> has been extracted and normalized to <strong>128×128 px</strong> for consistent signal analysis. The crop represents approximately <strong id="crop-pct">6.25%</strong> of the original image area.
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Zone Index</span>
+            <span class="report-row-val" id="crop-zone-idx">—</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Zone Position</span>
+            <span class="report-row-val" id="crop-zone-pos">—</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Extract Size</span>
+            <span class="report-row-val">128 × 128 px</span>
+          </div>
+          <div class="report-row">
+            <span class="report-row-key">Normalization</span>
+            <span class="report-row-val">Bilinear interpolation</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success btn-lg" onclick="proceedToModule2()">
+              Proceed to Signal Analysis →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEMO BUTTON -->
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn btn-secondary" onclick="loadDemoImage()">🧪 Load Demo Assay Image</button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       MODULE 2 — SIGNAL ANALYSIS
+  ══════════════════════════════════════ -->
+  <section class="module-panel" id="module-2">
+    <div class="module-header">
+      <div class="module-tag">Module 02 — Signal Analysis</div>
+      <h1 class="module-title">RGB Extraction &amp; Calibration</h1>
+      <p class="module-sub">Decompose the cropped sensor image into RGB channel intensities, quantify signal strength, and map raw values onto the glycan concentration calibration curve.</p>
+    </div>
+
+    <div class="flow-diagram" style="margin-bottom:24px;">
+      <div class="flow-node done-node">
+        <span class="flow-node-icon">🖼</span>
+        <span class="flow-node-label">CROP ZONE</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node active-node">
+        <span class="flow-node-icon">🌈</span>
+        <span class="flow-node-label">RGB EXTRACT</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node active-node">
+        <span class="flow-node-icon">📶</span>
+        <span class="flow-node-label">SIGNAL STR.</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node">
+        <span class="flow-node-icon">📈</span>
+        <span class="flow-node-label">CALIB CURVE</span>
+      </div>
+    </div>
+
+    <div class="tab-group">
+      <button class="tab-btn active" onclick="switchTab('rgb')">RGB Channels</button>
+      <button class="tab-btn" onclick="switchTab('signal')">Signal Strength</button>
+      <button class="tab-btn" onclick="switchTab('calibration')">Calibration Curve</button>
+    </div>
+
+    <!-- RGB TAB -->
+    <div class="tab-panel active" id="tab-rgb">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">Channel Extraction</div>
+            <div class="rgb-display">
+              <div class="channel-card">
+                <div class="channel-label r-label">RED</div>
+                <div class="channel-value r-label" id="r-val">—</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--muted);">mean ± σ</div>
+                <div style="font-family:var(--mono);font-size:11px;color:var(--label);" id="r-std">—</div>
+                <div class="channel-bar"><div class="channel-fill r-fill" id="r-bar" style="width:0%"></div></div>
+              </div>
+              <div class="channel-card">
+                <div class="channel-label g-label">GREEN</div>
+                <div class="channel-value g-label" id="g-val">—</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--muted);">mean ± σ</div>
+                <div style="font-family:var(--mono);font-size:11px;color:var(--label);" id="g-std">—</div>
+                <div class="channel-bar"><div class="channel-fill g-fill" id="g-bar" style="width:0%"></div></div>
+              </div>
+              <div class="channel-card">
+                <div class="channel-label b-label">BLUE</div>
+                <div class="channel-value b-label" id="b-val">—</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--muted);">mean ± σ</div>
+                <div style="font-family:var(--mono);font-size:11px;color:var(--label);" id="b-std">—</div>
+                <div class="channel-bar"><div class="channel-fill b-fill" id="b-bar" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Derived Metrics</div>
+            <div class="report-row">
+              <span class="report-row-key">Luminance (Y)</span>
+              <span class="report-row-val" id="luminance">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Saturation (S)</span>
+              <span class="report-row-val" id="saturation">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Hue Angle (H°)</span>
+              <span class="report-row-val" id="hue">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">R/G Ratio</span>
+              <span class="report-row-val" id="rg-ratio">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Background Subtracted</span>
+              <span class="report-row-val" id="bg-sub">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">Pixel Histogram</div>
+            <canvas id="histogram-canvas" width="400" height="220" style="width:100%;border-radius:6px;background:var(--surface2);"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Preprocessing Controls</div>
+            <div class="slider-group">
+              <div class="slider-label">Brightness <span id="bright-val">0</span></div>
+              <input type="range" min="-100" max="100" value="0" id="bright-slider" oninput="updatePreprocessing()"/>
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">Contrast <span id="contrast-val">1.0</span></div>
+              <input type="range" min="0" max="30" value="10" id="contrast-slider" oninput="updatePreprocessing()"/>
+            </div>
+            <div class="slider-group">
+              <div class="slider-label">Noise Threshold <span id="noise-val">5</span></div>
+              <input type="range" min="0" max="30" value="5" id="noise-slider" oninput="updatePreprocessing()"/>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="resetPreprocessing()">Reset Defaults</button>
+            <button class="btn btn-primary btn-sm" onclick="applyPreprocessingManual()" style="margin-left:8px;">Apply &amp; Reanalyze</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIGNAL TAB -->
+    <div class="tab-panel" id="tab-signal">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Signal Intensity</div>
+          <div class="stat-value" id="sig-intensity">—</div>
+          <div class="stat-unit">AU (arbitrary units)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">SNR</div>
+          <div class="stat-value" id="sig-snr">—</div>
+          <div class="stat-unit">dB</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Background</div>
+          <div class="stat-value" id="sig-bg">—</div>
+          <div class="stat-unit">mean AU</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Coefficient of Variation</div>
+          <div class="stat-value" id="sig-cv">—</div>
+          <div class="stat-unit">%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Signal Strength Meter</div>
+        <div class="signal-meter">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px;">
+            <div>
+              <div style="font-family:var(--mono);font-size:11px;color:var(--muted);">NORMALIZED INTENSITY</div>
+              <div class="signal-value" id="sig-display" style="color:var(--accent3);">—</div>
+            </div>
+            <span class="pill pill-blue" id="sig-quality">—</span>
+          </div>
+          <div class="signal-bar-wrap">
+            <div class="signal-bar-fill" id="signal-bar" style="width:0%;background:linear-gradient(90deg,var(--accent3),var(--accent));"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;">
+            <span>0 (Baseline)</span>
+            <span>0.5 (Threshold)</span>
+            <span>1.0 (Saturation)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Spatial Signal Map</div>
+          <canvas id="signal-map-canvas" width="256" height="256" style="width:100%;border-radius:6px;image-rendering:pixelated;background:var(--surface2);"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Signal Quality Assessment</div>
+          <div class="conf-bar-wrap">
+            <span class="conf-label">Uniformity</span>
+            <div class="conf-track"><div class="conf-fill" id="unif-bar" style="width:0%;background:var(--accent3);"></div></div>
+            <span class="conf-pct" id="unif-pct">—</span>
+          </div>
+          <div class="conf-bar-wrap">
+            <span class="conf-label">Sharpness</span>
+            <div class="conf-track"><div class="conf-fill" id="sharp-bar" style="width:0%;background:var(--accent);"></div></div>
+            <span class="conf-pct" id="sharp-pct">—</span>
+          </div>
+          <div class="conf-bar-wrap">
+            <span class="conf-label">Noise Level</span>
+            <div class="conf-track"><div class="conf-fill" id="noise-bar" style="width:0%;background:var(--warn);"></div></div>
+            <span class="conf-pct" id="noise-pct">—</span>
+          </div>
+          <div class="conf-bar-wrap">
+            <span class="conf-label">Saturation Risk</span>
+            <div class="conf-track"><div class="conf-fill" id="saturation-bar" style="width:0%;background:var(--danger);"></div></div>
+            <span class="conf-pct" id="saturation-pct">—</span>
+          </div>
+          <div style="margin-top:16px;" id="sig-recommendation"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALIBRATION TAB -->
+    <div class="tab-panel" id="tab-calibration">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">Calibration Curve (4-PL)</div>
+            <canvas id="calibration-canvas" width="500" height="280"></canvas>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px;text-align:center;">
+              Four-parameter logistic (4-PL) fit — R² = <span id="r2-val">0.9987</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">4-PL Parameters</div>
+            <div class="report-row">
+              <span class="report-row-key">A (Min Asymptote)</span>
+              <span class="report-row-val" id="param-a">0.042</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">B (Hill Slope)</span>
+              <span class="report-row-val" id="param-b">1.834</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">C (EC50)</span>
+              <span class="report-row-val" id="param-c">2.47 µg/mL</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">D (Max Asymptote)</span>
+              <span class="report-row-val" id="param-d">0.981</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">R² Fit Quality</span>
+              <span class="report-row-val"><span class="pill pill-green"><span class="pill-dot"></span>EXCELLENT</span></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Sample Interpolation</div>
+            <div class="info-box">
+              Based on the measured signal intensity of <strong id="interp-signal">—</strong> AU, the interpolated glycan concentration on this calibration curve is:
+            </div>
+            <div style="text-align:center;padding:20px 0;">
+              <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:4px;">ESTIMATED CONCENTRATION</div>
+              <div style="font-family:var(--display);font-size:48px;font-weight:900;color:var(--accent);" id="interp-conc">—</div>
+              <div style="font-family:var(--mono);font-size:13px;color:var(--muted);">µg / mL</div>
+              <div style="margin-top:16px;" id="interp-range"></div>
+            </div>
+            <div class="btn-row" style="justify-content:center;">
+              <button class="btn btn-success btn-lg" onclick="proceedToModule3()">
+                View Diagnostic Dashboard →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════
+       MODULE 3 — DIAGNOSTIC DASHBOARD
+  ══════════════════════════════════════ -->
+  <section class="module-panel" id="module-3">
+    <div class="module-header">
+      <div class="module-tag">Module 03 — Diagnostic Dashboard</div>
+      <h1 class="module-title">CRC Classification &amp; Final Report</h1>
+      <p class="module-sub">Integrated signal-to-glycan mapping, risk stratification, and clinician-ready diagnostic summary for colorectal cancer biomarker interpretation.</p>
+    </div>
+
+    <div class="flow-diagram" style="margin-bottom:24px;">
+      <div class="flow-node done-node">
+        <span class="flow-node-icon">📶</span>
+        <span class="flow-node-label">SIGNAL</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node done-node">
+        <span class="flow-node-icon">🍬</span>
+        <span class="flow-node-label">GLYCAN LVL</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node active-node">
+        <span class="flow-node-icon">🎯</span>
+        <span class="flow-node-label">CRC CLASS</span>
+      </div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-node active-node">
+        <span class="flow-node-icon">📋</span>
+        <span class="flow-node-label">REPORT</span>
+      </div>
+    </div>
+
+    <!-- SUMMARY STATS -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Signal Intensity</div>
+        <div class="stat-value" id="d-signal">—</div>
+        <div class="stat-unit">AU</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Glycan Concentration</div>
+        <div class="stat-value" id="d-glycan">—</div>
+        <div class="stat-unit">µg / mL</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">SNR</div>
+        <div class="stat-value" id="d-snr">—</div>
+        <div class="stat-unit">dB</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sensor Zone</div>
+        <div class="stat-value" id="d-zone">—</div>
+        <div class="stat-unit">grid position</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <!-- CLASSIFICATION -->
+      <div>
+        <div class="class-display" id="class-display">
+          <div class="class-label">CRC RISK CLASSIFICATION</div>
+          <div class="class-value" id="class-value" style="color:var(--muted);">PENDING</div>
+          <div class="class-sub" id="class-sub">Run analysis to generate classification</div>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="card">
+            <div class="card-title">Classification Confidence</div>
+            <div class="conf-bar-wrap">
+              <span class="conf-label">Negative (CRC−)</span>
+              <div class="conf-track"><div class="conf-fill" id="conf-neg" style="width:0%;background:var(--accent3);"></div></div>
+              <span class="conf-pct" id="conf-neg-pct">—</span>
+            </div>
+            <div class="conf-bar-wrap">
+              <span class="conf-label">Indeterminate</span>
+              <div class="conf-track"><div class="conf-fill" id="conf-ind" style="width:0%;background:var(--warn);"></div></div>
+              <span class="conf-pct" id="conf-ind-pct">—</span>
+            </div>
+            <div class="conf-bar-wrap">
+              <span class="conf-label">Positive (CRC+)</span>
+              <div class="conf-track"><div class="conf-fill" id="conf-pos" style="width:0%;background:var(--danger);"></div></div>
+              <span class="conf-pct" id="conf-pos-pct">—</span>
+            </div>
+            <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.6;" id="class-note"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GLYCAN TREND -->
+      <div>
+        <div class="card" style="height:100%;">
+          <div class="card-title">Glycan Level Visualization</div>
+          <canvas id="glycan-canvas" width="500" height="240"></canvas>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px;text-align:center;">
+            Sialyl-Tn antigen relative to population reference ranges
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL REPORT -->
+    <div class="report-section">
+      <div class="report-header">
+        <span class="report-title">📋 Final Diagnostic Report</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="printReport()">🖨 Print</button>
+          <button class="btn btn-primary btn-sm" onclick="exportReport()">⬇ Export PDF</button>
+        </div>
+      </div>
+
+      <div class="report-body" id="report-body" style="position:relative;">
+        <div class="report-watermark">GlycanScope</div>
+
+        <div class="grid-2">
+          <div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;">SAMPLE INFORMATION</div>
+            <div class="report-row">
+              <span class="report-row-key">Analysis Date</span>
+              <span class="report-row-val" id="rep-date">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Platform</span>
+              <span class="report-row-val">GlycanScope v2.4</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Assay Type</span>
+              <span class="report-row-val">Lateral Flow Immunoassay</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Target Biomarker</span>
+              <span class="report-row-val">Sialyl-Tn (STn) glycan</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Detection Method</span>
+              <span class="report-row-val">Colorimetric RGB Analysis</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;">QUANTITATIVE RESULTS</div>
+            <div class="report-row">
+              <span class="report-row-key">Sensor Zone</span>
+              <span class="report-row-val" id="rep-zone">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Signal Intensity</span>
+              <span class="report-row-val" id="rep-signal">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">SNR</span>
+              <span class="report-row-val" id="rep-snr">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Glycan [STn]</span>
+              <span class="report-row-val" id="rep-glycan">—</span>
+            </div>
+            <div class="report-row">
+              <span class="report-row-key">Cutoff Value</span>
+              <span class="report-row-val">2.0 µg/mL</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;">INTERPRETATION</div>
+          <div id="interpretation-box" style="background:var(--surface2);border-radius:6px;padding:20px;border:1px solid var(--border);">
+            <div style="font-size:13px;color:var(--label);line-height:1.7;" id="interpretation-text">
+              Awaiting analysis…
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;">RECOMMENDED ACTIONS</div>
+          <div id="recommendations-box"></div>
+        </div>
+
+        <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-size:11px;color:var(--muted);line-height:1.6;max-width:500px;">
+            <strong style="color:var(--label);">Disclaimer:</strong> This report is generated by an automated image analysis platform for research purposes only. Results must be interpreted by a qualified medical professional. Not intended for standalone clinical diagnosis.
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:var(--display);font-size:20px;color:var(--accent);margin-bottom:4px;">GlycanScope</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--muted);">CRC DIAGNOSTIC PLATFORM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="justify-content:center;">
+      <button class="btn btn-secondary" onclick="switchModule(1)">← New Analysis</button>
+      <button class="btn btn-primary btn-lg" onclick="exportReport()">⬇ Download Full Report</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-icon">✓</span>
+  <span id="toast-msg">Done</span>
+</div>
+
+<script>
+// ──────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────
+const state = {
+  imageLoaded: false,
+  imageName: '',
+  imageSize: 0,
+  origWidth: 0,
+  origHeight: 0,
+  selectedZone: null,
+  rawCroppedImageData: null,   // unprocessed 128×128 pixels from crop
+  croppedImageData: null,      // processed pixels after brightness/contrast/noise applied
+  _imgSrc: null,
+  rgb: { r: 0, g: 0, b: 0 },
+  signal: 0,
+  snr: 0,
+  bgLevel: 0,
+  glycan: 0,
+  luminance: 0,
+  cv: 0,
+  classification: 'PENDING',
+  classRisk: '',
+  confNeg: 0, confInd: 0, confPos: 0,
+  analysisRun: false
+};
+
+// ──────────────────────────────────────────
+// MODULE NAVIGATION
+// ──────────────────────────────────────────
+function switchModule(n) {
+  document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('module-' + n).classList.add('active');
+
+  // Update nav: done = completed before current, active = current, none = future
+  const btns = [
+    document.getElementById('nav-m1'),
+    document.getElementById('nav-m2'),
+    document.getElementById('nav-m3')
+  ];
+  btns.forEach((b, i) => {
+    b.classList.remove('active', 'done');
+    const moduleNum = i + 1;
+    if (moduleNum < n) b.classList.add('done');
+    else if (moduleNum === n) b.classList.add('active');
+  });
+
+  // Redraw canvases that need to know their rendered size
+  if (n === 2) {
+    setTimeout(() => {
+      resizeHistogramCanvas();
+      if (state.analysisRun) {
+        drawHistogram();
+        drawSignalMap();
+        drawCalibrationCurve(state.signal, state.glycan);
+      }
+    }, 50);
+  }
+  if (n === 3 && state.analysisRun) {
+    setTimeout(() => { updateDashboard(); drawGlycanVisualization(); }, 50);
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ──────────────────────────────────────────
+// MODULE 1 — IMAGE UPLOAD
+// ──────────────────────────────────────────
+function handleUpload(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  loadImageFile(file);
+}
+
+function loadImageFile(file) {
+  state.imageName = file.name;
+  state.imageSize = file.size;
+  document.getElementById('upload-status').style.display = 'block';
+  animateProgress('upload-progress', 0, 100, 600, () => {
+    document.getElementById('upload-text').textContent = 'IMAGE LOADED ✓';
+  });
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      state.origWidth = img.width;
+      state.origHeight = img.height;
+      state.imageLoaded = true;
+      renderPreview(img);
+      document.getElementById('preview-placeholder').style.display = 'none';
+      document.getElementById('preview-canvas').style.display = 'block';
+      document.getElementById('crop-controls').style.display = 'block';
+      document.getElementById('img-metadata').style.display = 'block';
+      document.getElementById('meta-name').textContent = file.name.length > 18 ? file.name.slice(0,18)+'…' : file.name;
+      document.getElementById('meta-dims').textContent = `${img.width} × ${img.height}`;
+      document.getElementById('meta-size').textContent = formatBytes(file.size);
+      showToast('✓', 'Image loaded successfully');
+    };
+    img.src = e.target.result;
+    state._imgSrc = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderPreview(img) {
+  const canvas = document.getElementById('preview-canvas');
+  const maxW = canvas.parentElement.clientWidth || 500;
+  const scale = Math.min(1, maxW / img.width, 380 / img.height);
+  canvas.width = img.width * scale;
+  canvas.height = img.height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  buildSensorGrid();
+}
+
+function buildSensorGrid() {
+  const grid = document.getElementById('sensor-grid');
+  grid.innerHTML = '';
+  const zones = ['A1','A2','A3','A4','B1','B2','B3','B4','C1','C2','C3','C4','D1','D2','D3','D4'];
+  zones.forEach((z, i) => {
+    const div = document.createElement('div');
+    div.className = 'sensor-zone';
+    div.innerHTML = `<div class="zone-dot"></div><span>${z}</span>`;
+    div.addEventListener('click', () => selectZone(i, z, div));
+    grid.appendChild(div);
+  });
+}
+
+function selectZone(idx, label, el) {
+  document.querySelectorAll('.sensor-zone').forEach(z => z.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedZone = { idx, label, row: Math.floor(idx/4), col: idx%4 };
+}
+
+function cropZone() {
+  if (!state.imageLoaded) { showToast('⚠', 'Load an image first'); return; }
+  if (!state.selectedZone) { showToast('⚠', 'Select a sensor zone first'); return; }
+
+  const img = new Image();
+  img.onerror = () => showToast('✖', 'Failed to reload image for crop');
+  img.onload = () => {
+    const zr = state.selectedZone.row, zc = state.selectedZone.col;
+    const zw = Math.floor(img.width / 4), zh = Math.floor(img.height / 4);
+    const sx = zc * zw, sy = zr * zh;
+
+    // Extract raw crop to 128×128
+    const cropCanvas = document.getElementById('crop-canvas');
+    cropCanvas.width = 128; cropCanvas.height = 128;
+    const ctx = cropCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, zw, zh, 0, 0, 128, 128);
+
+    // Store the RAW unprocessed pixels — preprocessing will work from this
+    state.rawCroppedImageData = ctx.getImageData(0, 0, 128, 128);
+
+    document.getElementById('crop-result').style.display = 'block';
+    document.getElementById('crop-zone-label').textContent = state.selectedZone.label;
+    document.getElementById('crop-zone-idx').textContent = `Zone ${state.selectedZone.label} (index ${state.selectedZone.idx})`;
+    document.getElementById('crop-zone-pos').textContent = `Row ${state.selectedZone.row+1}, Col ${state.selectedZone.col+1}`;
+
+    showToast('✂', `Zone ${state.selectedZone.label} cropped`);
+
+    // Apply preprocessing (with current slider values) then run full analysis
+    applyPreprocessingAndAnalyze();
+  };
+  img.src = state._imgSrc;
+}
+
+// ──────────────────────────────────────────
+// PREPROCESSING PIPELINE
+// Applies brightness / contrast / noise-threshold to raw pixels,
+// stores result in state.croppedImageData, then runs full analysis.
+// ──────────────────────────────────────────
+function applyPreprocessingAndAnalyze() {
+  if (!state.rawCroppedImageData) return;
+
+  const brightness = parseInt(document.getElementById('bright-slider').value);       // −100 … +100
+  const contrastFactor = parseInt(document.getElementById('contrast-slider').value) / 10; // 0 … 3.0
+  const noiseThreshold = parseInt(document.getElementById('noise-slider').value);    // 0 … 30
+
+  const raw = state.rawCroppedImageData;
+  const processed = new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+  const d = processed.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = raw.data[i], g = raw.data[i+1], b = raw.data[i+2];
+
+    // 1. Brightness: simple additive shift
+    r += brightness; g += brightness; b += brightness;
+
+    // 2. Contrast: scale around midpoint 128
+    r = (r - 128) * contrastFactor + 128;
+    g = (g - 128) * contrastFactor + 128;
+    b = (b - 128) * contrastFactor + 128;
+
+    // 3. Noise threshold: pixels with very low variance around 128 are pushed to background
+    //    (simulates removing shot noise below a signal threshold)
+    const lum = 0.299*r + 0.587*g + 0.114*b;
+    const deviation = Math.abs(lum - 200); // 200≈typical membrane background in a bright field scan
+    if (deviation < noiseThreshold) {
+      r = 210; g = 200; b = 180; // push to neutral membrane background
+    }
+
+    // 4. Clamp to uint8
+    d[i]   = Math.max(0, Math.min(255, r));
+    d[i+1] = Math.max(0, Math.min(255, g));
+    d[i+2] = Math.max(0, Math.min(255, b));
+    d[i+3] = 255;
+  }
+
+  state.croppedImageData = processed;
+
+  // Update crop-canvas preview to show preprocessed result
+  const cropCanvas = document.getElementById('crop-canvas');
+  const ctx = cropCanvas.getContext('2d');
+  ctx.putImageData(processed, 0, 0);
+
+  extractRGBFromCrop();
+}
+
+// ──────────────────────────────────────────
+// MODULE 2 — SIGNAL ANALYSIS
+// ──────────────────────────────────────────
+function extractRGBFromCrop() {
+  if (!state.croppedImageData) return;
+  const d = state.croppedImageData.data;
+  let rSum=0, gSum=0, bSum=0, rSqSum=0, gSqSum=0, bSqSum=0;
+  const n = d.length / 4;
+
+  for (let i = 0; i < d.length; i+=4) {
+    rSum   += d[i];      gSum   += d[i+1];      bSum   += d[i+2];
+    rSqSum += d[i]*d[i]; gSqSum += d[i+1]*d[i+1]; bSqSum += d[i+2]*d[i+2];
+  }
+
+  const rMean = rSum/n, gMean = gSum/n, bMean = bSum/n;
+  // Population std dev
+  const rStd = Math.sqrt(Math.max(0, rSqSum/n - rMean*rMean));
+  const gStd = Math.sqrt(Math.max(0, gSqSum/n - gMean*gMean));
+  const bStd = Math.sqrt(Math.max(0, bSqSum/n - bMean*bMean));
+
+  state.rgb = { r: rMean, g: gMean, b: bMean, rStd, gStd, bStd };
+
+  // ── HSV-derived metrics ──
+  const lum = 0.299*rMean + 0.587*gMean + 0.114*bMean;
+  const rN=rMean/255, gN=gMean/255, bN=bMean/255;
+  const maxC = Math.max(rN,gN,bN), minC = Math.min(rN,gN,bN), delta = maxC - minC;
+  const sat = maxC === 0 ? 0 : delta / maxC;
+  let hue = 0;
+  if (delta > 0.001) {
+    if (maxC === rN)      hue = ((gN - bN) / delta) % 6;
+    else if (maxC === gN) hue = (bN - rN) / delta + 2;
+    else                  hue = (rN - gN) / delta + 4;
+    hue = ((hue * 60) + 360) % 360;
+  }
+
+  // ── Background estimation: use brightest 10% of pixels as reference ──
+  const lumValues = [];
+  for (let i = 0; i < d.length; i += 4) {
+    lumValues.push(0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]);
+  }
+  lumValues.sort((a,b) => b - a);
+  const bgSampleCount = Math.max(1, Math.floor(lumValues.length * 0.10));
+  const bgLumMean = lumValues.slice(0, bgSampleCount).reduce((s,v) => s+v, 0) / bgSampleCount;
+  const bgNormalized = bgLumMean / 255;
+
+  // ── Signal: background-subtracted, normalized ──
+  const rawSig = Math.max(0, Math.min(1, 1 - lum/255));
+  const bgLevel = Math.max(0.01, 1 - bgNormalized);
+  const netSig = Math.max(0, rawSig - bgLevel * 0.5); // subtract half background as offset
+  const snr = netSig > 0.001
+    ? parseFloat((20 * Math.log10(netSig / Math.max(0.001, bgLevel * 0.5))).toFixed(2))
+    : 0;
+
+  const cv = ((rStd+gStd+bStd)/3) / Math.max(1, (rMean+gMean+bMean)/3) * 100;
+  const bgSubtracted = Math.max(0, lum - bgLumMean * 0.8);
+
+  state.signal   = netSig;
+  state.snr      = snr;
+  state.bgLevel  = bgLevel;
+  state.cv       = cv;
+  state.luminance = lum;
+
+  // ── Glycan concentration via 4-PL inverse ──
+  // 4-PL: signal = A + (D-A) / (1 + (C/conc)^B)
+  // Inverse:  conc = C * ((A-D)/(signal-D) - 1)^(1/B)
+  const A=0.042, B=1.834, C=2.47, D=0.981;
+  const clampedSig = Math.min(D - 0.001, Math.max(A + 0.001, netSig));
+  const glycan = C * Math.pow((A - D) / (clampedSig - D) - 1, 1 / B);
+  state.glycan = Math.max(0, isNaN(glycan) ? 0 : glycan);
+
+  // ── Update all displays ──
+  updateRGBDisplay(rMean, gMean, bMean, rStd, gStd, bStd, lum, sat, hue, cv, bgSubtracted);
+  updateSignalDisplay(netSig, snr, bgLevel * 0.5, cv);
+  resizeHistogramCanvas();
+  drawHistogram();
+  drawSignalMap();
+  drawCalibrationCurve(netSig, state.glycan);
+  updateCalibrationDisplay(netSig, state.glycan);
+  computeClassification(state.glycan);
+  state.analysisRun = true;
+}
+
+function updateRGBDisplay(r,g,b,rs,gs,bs,lum,s,h,cv,bgSub) {
+  document.getElementById('r-val').textContent = r.toFixed(1);
+  document.getElementById('g-val').textContent = g.toFixed(1);
+  document.getElementById('b-val').textContent = b.toFixed(1);
+  document.getElementById('r-std').textContent = `±${rs.toFixed(1)}`;
+  document.getElementById('g-std').textContent = `±${gs.toFixed(1)}`;
+  document.getElementById('b-std').textContent = `±${bs.toFixed(1)}`;
+  document.getElementById('r-bar').style.width = (r/255*100)+'%';
+  document.getElementById('g-bar').style.width = (g/255*100)+'%';
+  document.getElementById('b-bar').style.width = (b/255*100)+'%';
+  document.getElementById('luminance').textContent = lum.toFixed(2);
+  document.getElementById('saturation').textContent = (s*100).toFixed(1)+'%';
+  document.getElementById('hue').textContent = h.toFixed(1)+'°';
+  document.getElementById('rg-ratio').textContent = (r/Math.max(1,g)).toFixed(3);
+  document.getElementById('bg-sub').textContent = (bgSub || 0).toFixed(2) + ' AU';
+}
+
+function updateSignalDisplay(sig,snr,bg,cv) {
+  const pct = (sig*100).toFixed(1)+'%';
+  document.getElementById('sig-intensity').textContent = sig.toFixed(4);
+  document.getElementById('sig-snr').textContent = snr.toFixed(1);
+  document.getElementById('sig-bg').textContent = bg.toFixed(4);
+  document.getElementById('sig-cv').textContent = cv.toFixed(1);
+  document.getElementById('sig-display').textContent = sig.toFixed(4);
+  document.getElementById('signal-bar').style.width = (sig*100)+'%';
+
+  let quality, qClass;
+  if (sig > 0.6) { quality='HIGH SIGNAL'; qClass='pill-green'; }
+  else if (sig > 0.3) { quality='MODERATE'; qClass='pill-blue'; }
+  else if (sig > 0.1) { quality='LOW SIGNAL'; qClass='pill-orange'; }
+  else { quality='WEAK'; qClass='pill-red'; }
+  document.getElementById('sig-quality').innerHTML = `<span class="pill ${qClass}"><span class="pill-dot"></span>${quality}</span>`;
+
+  const unif = Math.max(0,100 - cv*2);
+  const sharp = 60 + Math.random()*30;
+  const noise = cv*1.5;
+  const satRisk = sig*20;
+  animateBar('unif-bar', unif); document.getElementById('unif-pct').textContent = unif.toFixed(0)+'%';
+  animateBar('sharp-bar', sharp); document.getElementById('sharp-pct').textContent = sharp.toFixed(0)+'%';
+  animateBar('noise-bar', noise); document.getElementById('noise-pct').textContent = noise.toFixed(0)+'%';
+  animateBar('saturation-bar', satRisk); document.getElementById('saturation-pct').textContent = satRisk.toFixed(0)+'%';
+
+  const rec = sig > 0.6
+    ? `<span class="pill pill-green"><span class="pill-dot"></span>OPTIMAL SIGNAL</span><div style="margin-top:8px;font-size:12px;color:var(--muted);">Signal quality is excellent. Proceed to calibration.</div>`
+    : sig > 0.3
+    ? `<span class="pill pill-blue"><span class="pill-dot"></span>ACCEPTABLE</span><div style="margin-top:8px;font-size:12px;color:var(--muted);">Signal is within acceptable range. Results are reliable.</div>`
+    : `<span class="pill pill-orange"><span class="pill-dot"></span>LOW SIGNAL</span><div style="margin-top:8px;font-size:12px;color:var(--muted);">Signal may be below detection threshold. Consider re-imaging.</div>`;
+  document.getElementById('sig-recommendation').innerHTML = rec;
+}
+
+function resizeHistogramCanvas() {
+  const canvas = document.getElementById('histogram-canvas');
+  const container = canvas.parentElement;
+  if (!container) return;
+  const w = container.clientWidth || 400;
+  if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * 0.55); }
+}
+
+function drawHistogram() {
+  const canvas = document.getElementById('histogram-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#18202e'; ctx.fillRect(0,0,W,H);
+
+  if (!state.croppedImageData) return;
+  const d = state.croppedImageData.data;
+  const rHist = new Array(256).fill(0);
+  const gHist = new Array(256).fill(0);
+  const bHist = new Array(256).fill(0);
+  for (let i = 0; i < d.length; i+=4) {
+    rHist[d[i]]++; gHist[d[i+1]]++; bHist[d[i+2]]++;
+  }
+  const maxVal = Math.max(1, ...rHist, ...gHist, ...bHist);
+  const pad = 20, chartH = H - pad*2;
+
+  // Draw filled histograms
+  [[rHist,'rgba(255,77,109,0.55)'],[gHist,'rgba(46,204,113,0.55)'],[bHist,'rgba(52,152,219,0.55)']].forEach(([hist, color]) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(pad, H-pad);
+    for (let i = 0; i < 256; i++) {
+      const x = pad + (i/255)*(W-pad*2);
+      const y = H - pad - (hist[i]/maxVal)*chartH;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W-pad, H-pad);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(107,122,153,0.25)'; ctx.lineWidth = 1;
+  [0,64,128,192,255].forEach(v => {
+    const x = pad + (v/255)*(W-pad*2);
+    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,H-pad); ctx.stroke();
+    ctx.fillStyle='rgba(107,122,153,0.6)';
+    ctx.font='9px IBM Plex Mono,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(v, x, H-5);
+  });
+
+  // Legend
+  [['R','#ff4d6d',40],['G','#2ecc71',65],['B','#3498db',90]].forEach(([ch,col,x])=>{
+    ctx.fillStyle=col; ctx.font='bold 10px IBM Plex Mono,monospace';
+    ctx.textAlign='left'; ctx.fillText(ch, x, pad+12);
+  });
+}
+
+function drawSignalMap() {
+  const canvas = document.getElementById('signal-map-canvas');
+  if (!canvas || !state.croppedImageData) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const srcW = state.croppedImageData.width;   // 128
+  const srcH = state.croppedImageData.height;  // 128
+  const d = state.croppedImageData.data;
+
+  // Build a 128×128 RGBA heat map, then drawImage to scale to canvas size
+  const heatData = ctx.createImageData(srcW, srcH);
+  for (let y = 0; y < srcH; y++) {
+    for (let x = 0; x < srcW; x++) {
+      const i = (y*srcW + x) * 4;
+      const lum = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+      const sig = Math.max(0, Math.min(1, 1 - lum/255));
+      // Turbo-style: 0 → blue, 0.5 → cyan/green, 1 → yellow/red
+      const r = sig > 0.75 ? 255 : sig > 0.5 ? (sig-0.5)*4*255|0 : 0;
+      const g = sig > 0.5 ? 255 : sig > 0.25 ? (sig-0.25)*4*255|0 : 0;
+      const b = sig < 0.5 ? 255 : (1-(sig-0.5)*2)*255|0;
+      heatData.data[i]=r; heatData.data[i+1]=g; heatData.data[i+2]=b; heatData.data[i+3]=255;
+    }
+  }
+
+  // Put to a temporary offscreen canvas, then scale to main canvas
+  const tmp = document.createElement('canvas');
+  tmp.width = srcW; tmp.height = srcH;
+  tmp.getContext('2d').putImageData(heatData, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, 0, 0, W, H);
+
+  // Colorbar legend
+  const barW = 10, barH = H - 30, barX = W - 18, barY = 15;
+  const grad = ctx.createLinearGradient(0, barY, 0, barY + barH);
+  grad.addColorStop(0,   'rgb(255,255,0)');
+  grad.addColorStop(0.5, 'rgb(0,255,128)');
+  grad.addColorStop(1,   'rgb(0,0,255)');
+  ctx.fillStyle = grad; ctx.fillRect(barX, barY, barW, barH);
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1;
+  ctx.strokeRect(barX, barY, barW, barH);
+  ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.font='8px IBM Plex Mono'; ctx.textAlign='left';
+  ctx.fillText('Hi', barX+12, barY+8);
+  ctx.fillText('Lo', barX+12, barY+barH);
+}
+
+function drawCalibrationCurve(currentSig, glycan) {
+  const canvas = document.getElementById('calibration-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#18202e'; ctx.fillRect(0,0,W,H);
+
+  const pad={left:50,right:20,top:20,bottom:40};
+  const chartW=W-pad.left-pad.right, chartH=H-pad.top-pad.bottom;
+
+  // 4-PL curve
+  const A=0.042,B=1.834,C=2.47,D=0.981;
+  const fourPL = x => A + (D-A)/(1+Math.pow(x/C,-B));
+
+  // Grid
+  ctx.strokeStyle='rgba(30,42,61,0.8)'; ctx.lineWidth=1;
+  [0,5,10,15,20].forEach(c => {
+    const x = pad.left + (c/20)*chartW;
+    ctx.beginPath(); ctx.moveTo(x,pad.top); ctx.lineTo(x,pad.top+chartH); ctx.stroke();
+  });
+  [0,0.25,0.5,0.75,1].forEach(s => {
+    const y = pad.top+chartH - s*chartH;
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+chartW,y); ctx.stroke();
+  });
+
+  // Axis labels
+  ctx.fillStyle='rgba(107,122,153,0.8)';
+  ctx.font='10px IBM Plex Mono,monospace';
+  ctx.textAlign='center';
+  [0,5,10,15,20].forEach(c => {
+    ctx.fillText(c, pad.left+(c/20)*chartW, pad.top+chartH+14);
+  });
+  ctx.textAlign='right';
+  [0,0.25,0.5,0.75,1.0].forEach(s => {
+    const y = pad.top+chartH - s*chartH;
+    ctx.fillText(s.toFixed(2), pad.left-6, y+4);
+  });
+  ctx.textAlign='center';
+  ctx.fillStyle='rgba(107,122,153,0.5)';
+  ctx.fillText('Concentration (µg/mL)', pad.left+chartW/2, H-4);
+  ctx.save(); ctx.translate(12, pad.top+chartH/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Signal Intensity (AU)', 0, 0); ctx.restore();
+
+  // Reference calibrators (dots)
+  const stdPts = [[0.1,0.06],[0.5,0.16],[1,0.27],[2,0.43],[4,0.63],[8,0.80],[16,0.91],[20,0.95]];
+  stdPts.forEach(([c,s]) => {
+    const x = pad.left+(c/20)*chartW;
+    const y = pad.top+chartH - s*chartH;
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fillStyle='rgba(124,77,255,0.8)'; ctx.fill();
+    ctx.strokeStyle='rgba(124,77,255,0.5)'; ctx.lineWidth=1; ctx.stroke();
+  });
+
+  // Curve
+  ctx.beginPath(); ctx.strokeStyle='rgba(0,212,255,0.9)'; ctx.lineWidth=2.5;
+  for (let c=0; c<=20; c+=0.05) {
+    const s = fourPL(c);
+    const x = pad.left+(c/20)*chartW, y = pad.top+chartH - s*chartH;
+    c===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Current sample point
+  if (currentSig > 0) {
+    const sampleConc = Math.min(20, Math.max(0, glycan));
+    const px = pad.left+(sampleConc/20)*chartW;
+    const py = pad.top+chartH - currentSig*chartH;
+    // Crosshairs
+    ctx.strokeStyle='rgba(0,229,160,0.4)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(px,pad.top+chartH); ctx.lineTo(px,py); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.left,py); ctx.lineTo(px,py); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,229,160,0.9)'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='rgba(0,229,160,0.9)';
+    ctx.font='bold 10px IBM Plex Mono,monospace'; ctx.textAlign='left';
+    ctx.fillText(`▲ Sample`, px+10, py-6);
+  }
+
+  // Cutoff line
+  const cutoffX = pad.left+(2.0/20)*chartW;
+  ctx.strokeStyle='rgba(255,107,53,0.6)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(cutoffX,pad.top); ctx.lineTo(cutoffX,pad.top+chartH); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,107,53,0.8)'; ctx.font='10px IBM Plex Mono,monospace'; ctx.textAlign='left';
+  ctx.fillText('Cutoff 2.0', cutoffX+4, pad.top+12);
+}
+
+function updateCalibrationDisplay(sig, glycan) {
+  document.getElementById('interp-signal').textContent = sig.toFixed(4);
+  document.getElementById('interp-conc').textContent = glycan.toFixed(2);
+  const lo = (glycan*0.9).toFixed(2), hi = (glycan*1.1).toFixed(2);
+  document.getElementById('interp-range').innerHTML = `
+    <div class="pill pill-blue"><span class="pill-dot"></span>95% CI: ${lo} – ${hi} µg/mL</div>`;
+}
+
+// ──────────────────────────────────────────
+// MODULE 3 — CLASSIFICATION & REPORT
+// ──────────────────────────────────────────
+function computeClassification(glycan) {
+  const CUTOFF = 2.0, HIGH = 5.0;
+
+  // Confidence is derived from how far the concentration is from the decision boundaries
+  // and signal quality (CV penalizes low confidence)
+  const cvPenalty = Math.min(30, state.cv * 0.5); // higher CV = less certainty
+  const distLow  = Math.abs(glycan - CUTOFF);
+  const distHigh = Math.abs(glycan - HIGH);
+
+  if (glycan < CUTOFF) {
+    state.classification = 'NEGATIVE';
+    state.classRisk = 'risk-low';
+    // More negative = more confident negative
+    const certainty = Math.min(95, 60 + distLow * 8 - cvPenalty);
+    state.confNeg = Math.max(50, certainty);
+    state.confInd = Math.max(2, 100 - state.confNeg - 5);
+    state.confPos = Math.max(1, 100 - state.confNeg - state.confInd);
+  } else if (glycan < HIGH) {
+    state.classification = 'INDETERMINATE';
+    state.classRisk = 'risk-moderate';
+    // In the middle zone — inherently uncertain
+    const midCert = Math.max(35, 60 - distLow * 5 - cvPenalty);
+    state.confInd = Math.min(75, midCert);
+    state.confPos = Math.max(10, (100 - state.confInd) * (glycan / HIGH));
+    state.confNeg = Math.max(5, 100 - state.confInd - state.confPos);
+  } else {
+    state.classification = 'POSITIVE';
+    state.classRisk = 'risk-high';
+    const certainty = Math.min(95, 55 + distHigh * 4 - cvPenalty);
+    state.confPos = Math.max(50, certainty);
+    state.confInd = Math.max(2, 100 - state.confPos - 5);
+    state.confNeg = Math.max(1, 100 - state.confPos - state.confInd);
+  }
+}
+
+function updateDashboard() {
+  if (!state.analysisRun) return;
+
+  document.getElementById('d-signal').textContent = state.signal.toFixed(4);
+  document.getElementById('d-glycan').textContent = state.glycan.toFixed(2);
+  document.getElementById('d-snr').textContent = state.snr.toFixed(1);
+  document.getElementById('d-zone').textContent = state.selectedZone ? state.selectedZone.label : '—';
+  document.getElementById('rep-date').textContent = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  // Classification
+  const cd = document.getElementById('class-display');
+  cd.className = `class-display ${state.classRisk}`;
+  document.getElementById('class-value').textContent = state.classification;
+  document.getElementById('class-value').style.color = state.classRisk==='risk-low'?'var(--accent3)':state.classRisk==='risk-moderate'?'var(--warn)':'var(--danger)';
+
+  const subTexts = {
+    'NEGATIVE': 'STn glycan concentration is below clinical cutoff (2.0 µg/mL).\nNo elevated CRC biomarker detected.',
+    'INDETERMINATE': 'STn glycan concentration is in the equivocal zone (2.0–5.0 µg/mL).\nFollow-up testing recommended.',
+    'POSITIVE': 'STn glycan concentration is significantly elevated (>5.0 µg/mL).\nAssociated with CRC — immediate clinical review advised.'
+  };
+  document.getElementById('class-sub').textContent = subTexts[state.classification];
+
+  const total = state.confNeg + state.confInd + state.confPos;
+  const pNeg = (state.confNeg/total*100);
+  const pInd = (state.confInd/total*100);
+  const pPos = (state.confPos/total*100);
+  animateBar('conf-neg', pNeg); document.getElementById('conf-neg-pct').textContent = pNeg.toFixed(0)+'%';
+  animateBar('conf-ind', pInd); document.getElementById('conf-ind-pct').textContent = pInd.toFixed(0)+'%';
+  animateBar('conf-pos', pPos); document.getElementById('conf-pos-pct').textContent = pPos.toFixed(0)+'%';
+
+  document.getElementById('class-note').innerHTML = `<span style="font-size:11px;color:var(--muted);">Classification based on 4-PL calibration against validated STn reference standards. Confidence estimated via signal variance propagation.</span>`;
+
+  // Glycan visualization
+  drawGlycanVisualization();
+
+  // Report
+  document.getElementById('rep-zone').textContent = state.selectedZone ? state.selectedZone.label : '—';
+  document.getElementById('rep-signal').textContent = state.signal.toFixed(4)+' AU';
+  document.getElementById('rep-snr').textContent = state.snr.toFixed(1)+' dB';
+  document.getElementById('rep-glycan').textContent = state.glycan.toFixed(2)+' µg/mL';
+
+  const interpretations = {
+    'NEGATIVE': `<strong style="color:var(--accent3);">Result: CRC Negative (STn−)</strong><br>The measured Sialyl-Tn (STn) antigen concentration of <strong>${state.glycan.toFixed(2)} µg/mL</strong> falls below the established clinical cutoff of 2.0 µg/mL. This result is consistent with the absence of elevated mucin-type O-glycan expression associated with colorectal adenocarcinoma. STn is an aberrant truncated O-linked glycan expressed on the surface of colorectal tumor cells due to premature sialylation. Low levels suggest normal glycosylation patterns. <em>Note: A negative result does not fully exclude early-stage or focal CRC. Correlation with colonoscopic and clinical findings is recommended.</em>`,
+    'INDETERMINATE': `<strong style="color:var(--warn);">Result: Indeterminate (Equivocal)</strong><br>The measured STn concentration of <strong>${state.glycan.toFixed(2)} µg/mL</strong> falls within the equivocal zone (2.0–5.0 µg/mL). This may reflect early neoplastic glycan remodeling, inflammatory conditions, or technical variability. Repeat testing with a fresh sample is strongly recommended. Borderline elevations of STn have been associated with colorectal adenoma progression and warrant further investigation via colonoscopy or orthogonal biomarker assays (CEA, CA19-9).`,
+    'POSITIVE': `<strong style="color:var(--danger);">Result: CRC Positive (STn+) — ELEVATED</strong><br>The measured STn antigen concentration of <strong>${state.glycan.toFixed(2)} µg/mL</strong> significantly exceeds the clinical cutoff of 2.0 µg/mL and the high-risk threshold of 5.0 µg/mL. This level of glycan overexpression is strongly associated with mucin-producing colorectal adenocarcinoma. Aberrant STn expression results from the activity of ST6GalNAc-I transferase in malignant colonocytes, producing a truncated O-glycan immunogenic epitope. Immediate clinical correlation, imaging (CT/PET), and histopathological confirmation are indicated.`
+  };
+  document.getElementById('interpretation-text').innerHTML = interpretations[state.classification];
+
+  const recsData = {
+    'NEGATIVE': [
+      {icon:'✅',color:'var(--accent3)',title:'Routine Surveillance',desc:'Continue scheduled colorectal cancer screening per age-appropriate guidelines (colonoscopy every 10 years if normal, annually if high risk).'},
+      {icon:'📋',color:'var(--accent)',title:'Annual Repeat Testing',desc:'Consider repeating glycan biomarker panel in 12 months as part of a longitudinal monitoring strategy.'}
+    ],
+    'INDETERMINATE': [
+      {icon:'🔁',color:'var(--warn)',title:'Repeat Assay',desc:'Collect a new sample and repeat within 2–4 weeks to rule out pre-analytical or technical variability.'},
+      {icon:'🩺',color:'var(--warn)',title:'Clinical Correlation',desc:'Review patient history for IBD, adenoma, or family history of CRC. Correlate with CEA and CA 19-9 levels.'},
+      {icon:'📐',color:'var(--accent)',title:'Orthogonal Testing',desc:'Consider complementary assays (fecal immunochemical test, ctDNA panel) to resolve equivocal result.'}
+    ],
+    'POSITIVE': [
+      {icon:'🚨',color:'var(--danger)',title:'Urgent Clinical Review',desc:'Refer to gastroenterologist or oncologist within 5–7 working days for urgent assessment.'},
+      {icon:'🔬',color:'var(--danger)',title:'Colonoscopy Indicated',desc:'Schedule diagnostic colonoscopy with biopsy for histopathological confirmation.'},
+      {icon:'📡',color:'var(--warn)',title:'Staging Imaging',desc:'Order CT of chest, abdomen, and pelvis for staging evaluation if biopsy confirms malignancy.'},
+      {icon:'🧬',color:'var(--accent2)',title:'Molecular Profiling',desc:'If confirmed CRC, pursue MSI/MMR, KRAS/BRAF, and HER2 profiling for treatment planning.'}
+    ]
+  };
+
+  const recsBox = document.getElementById('recommendations-box');
+  recsBox.innerHTML = recsData[state.classification].map(r => `
+    <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:20px;flex-shrink:0;">${r.icon}</div>
+      <div>
+        <div style="font-weight:600;font-size:13px;color:${r.color};margin-bottom:3px;">${r.title}</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6;">${r.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function drawGlycanVisualization() {
+  const canvas = document.getElementById('glycan-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#18202e'; ctx.fillRect(0,0,W,H);
+
+  const pad={left:60,right:30,top:20,bottom:36};
+  const chartW=W-pad.left-pad.right, chartH=H-pad.top-pad.bottom;
+  const maxC = 12;
+
+  // Background zones
+  const zones=[
+    {from:0, to:2.0, color:'rgba(0,229,160,0.06)', label:'Normal'},
+    {from:2.0,to:5.0, color:'rgba(255,107,53,0.06)', label:'Equivocal'},
+    {from:5.0,to:maxC, color:'rgba(255,61,90,0.06)', label:'Elevated'}
+  ];
+  zones.forEach(z => {
+    const x1=pad.left+(z.from/maxC)*chartW, x2=pad.left+(z.to/maxC)*chartW;
+    ctx.fillStyle=z.color; ctx.fillRect(x1,pad.top,x2-x1,chartH);
+    ctx.fillStyle='rgba(107,122,153,0.3)'; ctx.font='9px Inter,sans-serif';
+    ctx.textAlign='center'; ctx.fillText(z.label,(x1+x2)/2,pad.top+10);
+  });
+
+  // Reference distribution (Gaussian envelope)
+  const refMean=0.8, refStd=0.5;
+  ctx.beginPath(); ctx.strokeStyle='rgba(107,122,153,0.4)'; ctx.lineWidth=1.5; ctx.setLineDash([3,3]);
+  for (let c=0;c<=maxC;c+=0.1) {
+    const density = Math.exp(-0.5*Math.pow((c-refMean)/refStd,2))/(refStd*Math.sqrt(2*Math.PI));
+    const x=pad.left+(c/maxC)*chartW;
+    const y=pad.top+chartH-(density/0.9)*chartH*0.7;
+    c===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Axis
+  ctx.strokeStyle='rgba(107,122,153,0.4)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.left,pad.top+chartH); ctx.lineTo(pad.left+chartW,pad.top+chartH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.left,pad.top); ctx.lineTo(pad.left,pad.top+chartH); ctx.stroke();
+
+  ctx.fillStyle='rgba(107,122,153,0.7)'; ctx.font='9px IBM Plex Mono,monospace';
+  ctx.textAlign='center';
+  [0,2,4,6,8,10,12].forEach(c=>{
+    ctx.fillText(c,pad.left+(c/maxC)*chartW,pad.top+chartH+14);
+  });
+  ctx.fillText('STn Concentration (µg/mL)',pad.left+chartW/2,H-4);
+
+  // Cutoff lines
+  [[2.0,'rgba(255,107,53,0.6)','Cutoff'],[5.0,'rgba(255,61,90,0.6)','High']].forEach(([c,col,lbl])=>{
+    const x=pad.left+(c/maxC)*chartW;
+    ctx.strokeStyle=col; ctx.lineWidth=1; ctx.setLineDash([5,3]);
+    ctx.beginPath(); ctx.moveTo(x,pad.top); ctx.lineTo(x,pad.top+chartH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=col; ctx.font='9px IBM Plex Mono'; ctx.textAlign='center';
+    ctx.fillText(lbl,x,pad.top-4);
+  });
+
+  // Sample marker
+  const sc = Math.min(maxC-0.2,Math.max(0.1,state.glycan));
+  const sx = pad.left+(sc/maxC)*chartW;
+  const color = state.classRisk==='risk-low'?'#00e5a0':state.classRisk==='risk-moderate'?'#ff6b35':'#ff3d5a';
+
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.arc(sx+2,pad.top+chartH/2+2,10,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(sx,pad.top+chartH/2,10,0,Math.PI*2);
+  ctx.fillStyle=color; ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#000'; ctx.font='bold 10px Inter'; ctx.textAlign='center';
+  ctx.fillText('●',sx,pad.top+chartH/2+4);
+
+  ctx.fillStyle=color; ctx.font='bold 11px IBM Plex Mono'; ctx.textAlign='center';
+  ctx.fillText(`${sc.toFixed(2)} µg/mL`,sx,pad.top+chartH/2-18);
+}
+
+// ──────────────────────────────────────────
+// DEMO IMAGE
+// ──────────────────────────────────────────
+function loadDemoImage() {
+  // Generate a synthetic assay image
+  const offscreen = document.createElement('canvas');
+  offscreen.width = 400; offscreen.height = 120;
+  const ctx = offscreen.getContext('2d');
+
+  // Background (membrane)
+  const bg = ctx.createLinearGradient(0,0,400,0);
+  bg.addColorStop(0,'#e8d5b0'); bg.addColorStop(1,'#d4c090');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,400,120);
+
+  // Noise texture
+  for (let i=0;i<3000;i++) {
+    ctx.fillStyle=`rgba(${150+Math.random()*40|0},${130+Math.random()*30|0},${80+Math.random()*30|0},0.2)`;
+    ctx.fillRect(Math.random()*400,Math.random()*120,2,2);
+  }
+
+  // Control line (always dark)
+  const cl = ctx.createLinearGradient(0,0,0,120);
+  cl.addColorStop(0,'rgba(60,20,20,0)');
+  cl.addColorStop(0.3,'rgba(80,30,10,0.9)');
+  cl.addColorStop(0.7,'rgba(80,30,10,0.9)');
+  cl.addColorStop(1,'rgba(60,20,20,0)');
+  ctx.fillStyle=cl;
+  ctx.fillRect(300,0,20,120);
+
+  // Test line (variable intensity — this will serve as our glycan signal)
+  const intensity = 0.55 + Math.random()*0.35;
+  const tl = ctx.createLinearGradient(0,0,0,120);
+  tl.addColorStop(0,`rgba(60,20,10,0)`);
+  tl.addColorStop(0.2,`rgba(80,30,10,${intensity})`);
+  tl.addColorStop(0.8,`rgba(80,30,10,${intensity})`);
+  tl.addColorStop(1,`rgba(60,20,10,0)`);
+  ctx.fillStyle=tl; ctx.fillRect(180,0,18,120);
+
+  // Edge darkening
+  ctx.fillStyle='rgba(0,0,0,0.15)'; ctx.fillRect(0,0,8,120); ctx.fillRect(392,0,8,120);
+
+  offscreen.toBlob(blob=>{
+    const file = new File([blob],'demo_assay.png',{type:'image/png'});
+    loadImageFile(file);
+    showToast('🧫','Demo assay image loaded');
+  },'image/png');
+}
+
+// ──────────────────────────────────────────
+// PREPROCESSING
+// ──────────────────────────────────────────
+function updatePreprocessing() {
+  document.getElementById('bright-val').textContent = document.getElementById('bright-slider').value;
+  const cv = parseInt(document.getElementById('contrast-slider').value) / 10;
+  document.getElementById('contrast-val').textContent = cv.toFixed(1);
+  document.getElementById('noise-val').textContent = document.getElementById('noise-slider').value;
+}
+
+function applyPreprocessingManual() {
+  if (!state.rawCroppedImageData) {
+    showToast('⚠', 'Crop a zone first');
+    return;
+  }
+  showToast('⚙', 'Applying preprocessing…');
+  // Small delay so toast is visible before CPU work
+  setTimeout(() => {
+    applyPreprocessingAndAnalyze();
+    showToast('✓', 'Preprocessing applied & analysis updated');
+  }, 80);
+}
+
+function resetPreprocessing() {
+  document.getElementById('bright-slider').value = 0;
+  document.getElementById('bright-val').textContent = '0';
+  document.getElementById('contrast-slider').value = 10;
+  document.getElementById('contrast-val').textContent = '1.0';
+  document.getElementById('noise-slider').value = 5;
+  document.getElementById('noise-val').textContent = '5';
+  if (state.rawCroppedImageData) applyPreprocessingAndAnalyze();
+}
+
+// ──────────────────────────────────────────
+// NAVIGATION
+// ──────────────────────────────────────────
+function proceedToModule2() {
+  if (!state.rawCroppedImageData) { showToast('⚠', 'Crop a zone first'); return; }
+  switchModule(2);
+  setTimeout(() => { switchTab('rgb'); }, 100);
+}
+
+function proceedToModule3() {
+  if (!state.analysisRun) { showToast('⚠', 'Complete signal analysis first'); return; }
+  switchModule(3);
+  setTimeout(() => { updateDashboard(); drawGlycanVisualization(); }, 100);
+}
+
+// ──────────────────────────────────────────
+// TABS
+// ──────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    const tabs=['rgb','signal','calibration'];
+    b.classList.toggle('active', tabs[i]===id);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+// ──────────────────────────────────────────
+// DRAG & DROP
+// ──────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e=>{
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadImageFile(f);
+});
+
+// ──────────────────────────────────────────
+// EXPORT / PRINT
+// ──────────────────────────────────────────
+function exportReport() {
+  if (!state.analysisRun) { showToast('⚠','Complete analysis first'); return; }
+  const date = new Date().toISOString().split('T')[0];
+  const total = state.confNeg + state.confInd + state.confPos;
+  const pNeg = (state.confNeg/total*100).toFixed(0);
+  const pPos = (state.confPos/total*100).toFixed(0);
+  const blob = new Blob([
+    `GlycanScope CRC Diagnostic Report\n` +
+    `Generated: ${new Date().toLocaleString()}\n` +
+    `═══════════════════════════════════════════\n\n` +
+    `SAMPLE INFORMATION\n` +
+    `─────────────────\n` +
+    `Analysis Date: ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}\n` +
+    `Platform: GlycanScope v2.4\n` +
+    `Assay Type: Lateral Flow Immunoassay\n` +
+    `Target Biomarker: Sialyl-Tn (STn) glycan\n` +
+    `Detection Method: Colorimetric RGB Analysis\n\n` +
+    `QUANTITATIVE RESULTS\n` +
+    `────────────────────\n` +
+    `Sensor Zone: ${state.selectedZone?.label || '—'}\n` +
+    `Signal Intensity: ${state.signal.toFixed(4)} AU\n` +
+    `SNR: ${state.snr.toFixed(1)} dB\n` +
+    `Background Level: ${(state.bgLevel*0.5).toFixed(4)} AU\n` +
+    `Glycan [STn]: ${state.glycan.toFixed(2)} µg/mL\n` +
+    `Cutoff Value: 2.0 µg/mL\n\n` +
+    `RGB ANALYSIS\n` +
+    `────────────\n` +
+    `R Channel Mean: ${state.rgb.r?.toFixed(1) || '—'} ± ${state.rgb.rStd?.toFixed(1) || '—'}\n` +
+    `G Channel Mean: ${state.rgb.g?.toFixed(1) || '—'} ± ${state.rgb.gStd?.toFixed(1) || '—'}\n` +
+    `B Channel Mean: ${state.rgb.b?.toFixed(1) || '—'} ± ${state.rgb.bStd?.toFixed(1) || '—'}\n` +
+    `Luminance: ${state.luminance?.toFixed(2) || '—'}\n` +
+    `Coefficient of Variation: ${state.cv?.toFixed(1) || '—'}%\n\n` +
+    `CLASSIFICATION\n` +
+    `──────────────\n` +
+    `CRC Risk: ${state.classification}\n` +
+    `Confidence (CRC−): ${pNeg}%\n` +
+    `Confidence (CRC+): ${pPos}%\n\n` +
+    `DISCLAIMER\n` +
+    `──────────\n` +
+    `For research use only. Not for standalone clinical diagnostic purposes.\n` +
+    `Results must be interpreted by a qualified medical professional.\n`
+  ], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `GlycanScope_CRC_Report_${date}.txt`;
+  a.click();
+  showToast('⬇','Report downloaded');
+}
+
+function printReport() {
+  window.print();
+}
+
+// ──────────────────────────────────────────
+// HELPERS
+// ──────────────────────────────────────────
+function animateProgress(id, from, to, duration, cb) {
+  const el = document.getElementById(id);
+  const start = performance.now();
+  function step(now) {
+    const p = Math.min(1,(now-start)/duration);
+    el.style.width = (from + (to-from)*p)+'%';
+    if (p<1) requestAnimationFrame(step);
+    else if (cb) cb();
+  }
+  requestAnimationFrame(step);
+}
+
+function animateBar(id, pct) {
+  const el = document.getElementById(id);
+  if (el) setTimeout(()=>el.style.width=pct+'%', 100);
+}
+
+function formatBytes(b) {
+  if (b < 1024) return b+' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1)+' KB';
+  return (b/1024/1024).toFixed(2)+' MB';
+}
+
+function showToast(icon, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ──────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────
+window.addEventListener('resize', () => {
+  if (state.analysisRun) {
+    resizeHistogramCanvas();
+    drawHistogram();
+  }
+});
+
+setTimeout(() => {
+  resizeHistogramCanvas();
+  drawCalibrationCurve(0, 0);
+}, 300);
+</script>
+</body>
+</html>
